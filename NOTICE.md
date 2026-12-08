@@ -2,7 +2,7 @@
 
 This software incorporates or modifies third-party open-source software. The following sections provide attribution, copyright notices, and license terms for these components.
 
-## [`rmw_zenoh`](https://github.com/ros2/rmw_zenoh)
+## [rmw_zenoh](https://github.com/ros2/rmw_zenoh)
 
 * **Author:** Open Source Robotics Foundation, Inc.
 * **Version:** 0.6.10
