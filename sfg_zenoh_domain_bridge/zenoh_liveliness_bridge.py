@@ -4,7 +4,6 @@ import logging
 from collections.abc import Callable
 from dataclasses import replace
 from queue import Empty, SimpleQueue
-from threading import Event
 
 import zenoh
 
@@ -37,44 +36,6 @@ class ZenohLivelinessBridge:
         self._node_liveliness_token = self._announce_bridge()
         self._initialize_liveliness()
 
-    def sync_liveliness(self) -> None:
-        dones: list[Event] = []
-        replies: list[zenoh.Reply] = []
-
-        for key_expr in (self._local_key_expr, self._global_key_expr):
-            done = Event()
-            dones.append(done)
-
-            # Zenoh delivers known tokens on the calling thread while holding the
-            # session state lock, so get() deadlocked once its default 256-slot channel
-            # was full. Collect replies through a callback instead, and handle them
-            # only after both queries have ended.
-            self._session.liveliness().get(
-                key_expr,
-                zenoh.handlers.Callback(replies.append, done.set),
-            )
-
-        for done in dones:
-            done.wait()
-
-        tokens_to_unbridge = set(self._bridged_tokens)
-
-        for reply in replies:
-            sample = reply.result
-
-            if not isinstance(sample, zenoh.Sample):
-                logger.warning(f"Liveliness query failed: {sample.payload.to_string()}")
-                continue
-
-            token = self._handle_token(sample)
-
-            if token is not None:
-                tokens_to_unbridge.discard(token)
-
-        # Unbridge stale tokens that were not returned by the queries.
-        for token in tokens_to_unbridge:
-            self._unbridge_token(token, self._get_target_domain_id(token))
-
     def handle_pending_tokens(self, timeout: float = 0.1) -> None:
         while True:
             try:
@@ -100,13 +61,18 @@ class ZenohLivelinessBridge:
         logger.info(
             f"Listening to tokens on '{self._local_key_expr}' and '{self._global_key_expr}'..."
         )
+        # 'history=True' delivers the tokens that already exist as PUT samples. Do not
+        # use 'liveliness().get()' for this: In Zenoh 1.10.x it can end before all
+        # tokens are delivered (see eclipse-zenoh/zenoh#2958, eclipse-zenoh/zenoh#2969).
         self._session.liveliness().declare_subscriber(
             self._local_key_expr,
             self._pending_tokens.put,
+            history=True,
         )
         self._session.liveliness().declare_subscriber(
             self._global_key_expr,
             self._pending_tokens.put,
+            history=True,
         )
 
     def _get_target_domain_id(self, token: LivelinessToken) -> int:
