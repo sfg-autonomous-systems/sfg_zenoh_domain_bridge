@@ -57,7 +57,7 @@ class ZenohDataBridge:
             DataChannel,
             tuple[
                 ZenohDataBridge.GuardedPublisher,
-                zenoh.ext.AdvancedSubscriber,
+                list[zenoh.ext.AdvancedSubscriber],
                 QoSProfile,
             ]
             | zenoh.Queryable,
@@ -168,7 +168,7 @@ class ZenohDataBridge:
         qos: QoSProfile,
     ) -> tuple[
         ZenohDataBridge.GuardedPublisher,
-        zenoh.ext.AdvancedSubscriber,
+        list[zenoh.ext.AdvancedSubscriber],
         QoSProfile,
     ]:
         publisher_options = qos.to_publisher_options()
@@ -188,16 +188,24 @@ class ZenohDataBridge:
             publisher.put(sample)
 
         subscriber_options = qos.to_subscriber_options()
-        subscriber = zenoh.ext.declare_advanced_subscriber(
-            self._session,
-            supplied.key_expr,
-            bridge,
-            allowed_origin=subscriber_options[0],
-            history=subscriber_options[1],
-            recovery=subscriber_options[2],
-            subscriber_detection=subscriber_options[3],
-        )
-        return publisher, subscriber, qos
+        # Since Lyrical, rmw_zenoh publishes messages with uint8[] fields on "<key_expr>/_buf_cpu".
+        # It should fall back to the base key expression for subscribers that do not support this,
+        # but currently does not (see https://github.com/ros2/rmw_zenoh/issues/1075), so we have
+        # to subscribe to both. Publishing on the base key expression is enough because all ROS
+        # subscribers listen there.
+        subscribers = [
+            zenoh.ext.declare_advanced_subscriber(
+                self._session,
+                key_expr,
+                bridge,
+                allowed_origin=subscriber_options[0],
+                history=subscriber_options[1],
+                recovery=subscriber_options[2],
+                subscriber_detection=subscriber_options[3],
+            )
+            for key_expr in (supplied.key_expr, f"{supplied.key_expr}/_buf_cpu")
+        ]
+        return publisher, subscribers, qos
 
     def _bridge_service(
         self,
@@ -257,10 +265,12 @@ class ZenohDataBridge:
             assert isinstance(queryable, zenoh.Queryable)
             queryable.undeclare()
         else:
-            publisher, subscriber, _ = self._bridged_channels.pop(supplied)
+            publisher, subscribers, _ = self._bridged_channels.pop(supplied)
             assert isinstance(publisher, ZenohDataBridge.GuardedPublisher)
-            assert isinstance(subscriber, zenoh.ext.AdvancedSubscriber)
-            subscriber.undeclare()
+            assert isinstance(subscribers, list)
+
+            for subscriber in subscribers:
+                subscriber.undeclare()
             publisher.undeclare()
 
         logger.debug(f"Unbridged data channel: {supplied} -> {demanded}")

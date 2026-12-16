@@ -51,7 +51,7 @@ class QoSProfile:
             depth=max((p.depth for p in profiles), default=10),
         )
 
-    # Based on https://github.com/ros2/rmw_zenoh/blob/kilted/rmw_zenoh_cpp/src/detail/liveliness_utils.cpp#L354-L425.
+    # Based on https://github.com/ros2/rmw_zenoh/blob/f12ad404046913aa28462a3b7688441257854332/rmw_zenoh_cpp/src/detail/liveliness_utils.cpp#L422-L493.
     @classmethod
     def from_key_expr(cls, key_expr: str) -> QoSProfile:
         parts = key_expr.split(":")
@@ -81,7 +81,7 @@ class QoSProfile:
             depth=depth,
         )
 
-    # Based on https://github.com/ros2/rmw_zenoh/blob/kilted/rmw_zenoh_cpp/src/detail/rmw_publisher_data.cpp#L114-L146.
+    # Based on https://github.com/ros2/rmw_zenoh/blob/f12ad404046913aa28462a3b7688441257854332/rmw_zenoh_cpp/src/detail/rmw_publisher_data.cpp#L909-L943.
     def to_publisher_options(
         self,
     ) -> tuple[
@@ -121,7 +121,7 @@ class QoSProfile:
             publisher_detection,
         )
 
-    # Based on https://github.com/ros2/rmw_zenoh/blob/kilted/rmw_zenoh_cpp/src/detail/rmw_subscription_data.cpp#L178-L244.
+    # Based on https://github.com/ros2/rmw_zenoh/blob/f12ad404046913aa28462a3b7688441257854332/rmw_zenoh_cpp/src/detail/rmw_subscription_data.cpp#L359-L389.
     def to_subscriber_options(
         self,
     ) -> tuple[

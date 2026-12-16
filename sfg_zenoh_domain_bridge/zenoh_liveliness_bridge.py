@@ -133,6 +133,7 @@ class ZenohLivelinessBridge:
             mangled_enclave="%",
             mangled_namespace="%",
             node_name=self._config.bridge_name,
+            backends="backends:cpu:" if token.backends is not None else None,
         )
 
         self._bridged_tokens[token] = self._session.liveliness().declare_token(
@@ -163,6 +164,7 @@ class ZenohLivelinessBridge:
             mangled_enclave="%",
             mangled_namespace="%",
             node_name=self._config.bridge_name,
+            backends="backends:cpu:" if token.backends is not None else None,
         )
 
         self._bridged_tokens[token].undeclare()
