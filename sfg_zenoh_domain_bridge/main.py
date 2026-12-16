@@ -43,11 +43,7 @@ def main() -> None:
 
     session_config_filepath = os.getenv(
         "ZENOH_SESSION_CONFIG_URI",
-        str(
-            files(__package__)
-            / "config"
-            / "DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5"
-        ),
+        str(files(__package__) / "config" / "DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5"),
     )
     if not Path(session_config_filepath).exists():
         logger.critical(
