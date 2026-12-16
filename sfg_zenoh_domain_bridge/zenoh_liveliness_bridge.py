@@ -31,7 +31,9 @@ class ZenohLivelinessBridge:
         self._global_key_expr = (
             f"{LivelinessToken.key_expr_prefix}/{self._config.global_domain_id}/**"
         )
-        self._bridged_tokens: dict[LivelinessToken, zenoh.LivelinessToken] = {}
+        self._bridged_tokens: dict[
+            LivelinessToken, tuple[LivelinessToken, zenoh.LivelinessToken]
+        ] = {}
         self._pending_tokens: SimpleQueue[zenoh.Sample] = SimpleQueue()
         self._node_liveliness_token = self._announce_bridge()
         self._initialize_liveliness()
@@ -112,7 +114,7 @@ class ZenohLivelinessBridge:
             case zenoh.SampleKind.PUT:
                 self._bridge_token(token, self._get_target_domain_id(token))
             case zenoh.SampleKind.DELETE:
-                self._unbridge_token(token, self._get_target_domain_id(token))
+                self._unbridge_token(token)
 
         return token
 
@@ -136,9 +138,8 @@ class ZenohLivelinessBridge:
             backends="backends:cpu:" if token.backends is not None else None,
         )
 
-        self._bridged_tokens[token] = self._session.liveliness().declare_token(
-            bridged_token.key_expr
-        )
+        handle = self._session.liveliness().declare_token(bridged_token.key_expr)
+        self._bridged_tokens[token] = (bridged_token, handle)
         logger.debug(f"Bridged token: {token} -> {bridged_token}")
 
         if self._on_token_bridged:
@@ -147,28 +148,12 @@ class ZenohLivelinessBridge:
             except Exception as error:  # noqa: BLE001
                 logger.error(f"Error in callback for token '{token}': {error}")
 
-    def _unbridge_token(
-        self,
-        token: LivelinessToken,
-        domain_id_to_unbridge_from: int,
-    ) -> None:
+    def _unbridge_token(self, token: LivelinessToken) -> None:
         if token not in self._bridged_tokens:
             return
 
-        bridged_token = replace(
-            token,
-            domain_id=domain_id_to_unbridge_from,
-            session_id=str(self._session.zid()),
-            node_id="0",
-            entity_id="0",
-            mangled_enclave="%",
-            mangled_namespace="%",
-            node_name=self._config.bridge_name,
-            backends="backends:cpu:" if token.backends is not None else None,
-        )
-
-        self._bridged_tokens[token].undeclare()
-        del self._bridged_tokens[token]
+        bridged_token, handle = self._bridged_tokens.pop(token)
+        handle.undeclare()
         logger.debug(f"Unbridged token: {token} -> {bridged_token}")
 
         if self._on_token_unbridged:
