@@ -139,8 +139,8 @@ class ZenohLivelinessBridge:
         if self._on_token_bridged:
             try:
                 self._on_token_bridged(token)
-            except Exception as error:  # noqa: BLE001
-                logger.error(f"Error in callback for token '{token}': {error}")
+            except Exception:
+                logger.exception(f"Error in callback for token '{token}'")
 
     def _unbridge_token(self, token: LivelinessToken) -> None:
         if token not in self._bridged_tokens:
@@ -153,5 +153,5 @@ class ZenohLivelinessBridge:
         if self._on_token_unbridged:
             try:
                 self._on_token_unbridged(token)
-            except Exception as error:  # noqa: BLE001
-                logger.error(f"Error in callback for token '{token}': {error}")
+            except Exception:
+                logger.exception(f"Error in callback for token '{token}'")
