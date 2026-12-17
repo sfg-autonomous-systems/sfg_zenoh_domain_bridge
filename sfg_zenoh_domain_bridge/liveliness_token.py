@@ -114,19 +114,10 @@ class LivelinessToken:
 
     @cached_property
     def kind(self) -> EntityKind:
-        match self.entity_kind:
-            case "NN":
-                return LivelinessToken.EntityKind.Node
-            case "MP":
-                return LivelinessToken.EntityKind.MessagePublisher
-            case "MS":
-                return LivelinessToken.EntityKind.MessageSubscriber
-            case "SS":
-                return LivelinessToken.EntityKind.ServiceServer
-            case "SC":
-                return LivelinessToken.EntityKind.ServiceClient
-            case _:
-                return LivelinessToken.EntityKind.Unknown
+        try:
+            return LivelinessToken.EntityKind(self.entity_kind)
+        except ValueError:
+            return LivelinessToken.EntityKind.Unknown
 
     @cached_property
     def fqn(self) -> str:
