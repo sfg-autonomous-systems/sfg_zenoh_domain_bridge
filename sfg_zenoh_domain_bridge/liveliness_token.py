@@ -94,6 +94,9 @@ class LivelinessToken:
         # We are dealing with a liveliness token for a ROS 2 communication entity in the format of
         # @ros2_lv/<domain_id>/<session_id>/<node_id>/<entity_id>/<entity_kind>/<mangled_enclave>/<mangled_namespace>/<node_name>/<mangled_fqn>/<type_name>/<type_hash>/<qos>[/<backends>]
         elif len(parts) >= 13:
+            # Verify that the QoS profile is valid.
+            QoSProfile.from_key_expr(parts[12])
+
             return cls(
                 domain_id=int(parts[1]),
                 session_id=parts[2],
