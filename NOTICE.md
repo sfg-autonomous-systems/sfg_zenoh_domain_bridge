@@ -5,10 +5,10 @@ This software incorporates or modifies third-party open-source software. The fol
 ## [rmw_zenoh](https://github.com/ros2/rmw_zenoh)
 
 * **Author:** Open Source Robotics Foundation, Inc.
-* **Version:** 0.6.10
+* **Version:** 0.10.9
 * **License:** Apache-2.0
 * **Affected Directories/Files:**
-    * [`DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5`](sfg_zenoh_domain_bridge/config/DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5): Contains a copy of the [original configuration file](https://github.com/ros2/rmw_zenoh/blob/0.6.10/rmw_zenoh_cpp/config/DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5).
+    * [`DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5`](sfg_zenoh_domain_bridge/config/DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5): Contains a copy of the [original configuration file](https://github.com/ros2/rmw_zenoh/blob/0.10.9/rmw_zenoh_cpp/config/DEFAULT_RMW_ZENOH_SESSION_CONFIG.json5).
 
 ### License Notice
 
