@@ -77,29 +77,23 @@ class ZenohLivelinessBridge:
             history=True,
         )
 
-    def _get_target_domain_id(self, token: LivelinessToken) -> int:
-        if token.domain_id == self._config.local_domain_id:
-            return self._config.global_domain_id
-
-        return self._config.local_domain_id
-
     def _handle_token(
         self,
         sample: zenoh.Sample,
-    ) -> LivelinessToken | None:
+    ) -> None:
         try:
             token = LivelinessToken.from_key_expr(str(sample.key_expr))
         except ValueError as error:
             logger.error(error)
-            return None
+            return
 
         # We do not bridge node tokens.
         if token.kind == LivelinessToken.EntityKind.Node:
-            return None
+            return
 
         # We do not bridge tokens that were created by this bridge.
         if token.node_name == self._config.bridge_name:
-            return None
+            return
 
         assert token.mangled_fqn is not None
 
@@ -108,15 +102,15 @@ class ZenohLivelinessBridge:
             pattern.fullmatch(token.mangled_fqn)
             for pattern in self._config.bridged_mangled_fqn_patterns
         ):
-            return None
+            return
 
         match sample.kind:
             case zenoh.SampleKind.PUT:
-                self._bridge_token(token, self._get_target_domain_id(token))
+                self._bridge_token(
+                    token, self._config.get_counterpart_domain_id(token.domain_id)
+                )
             case zenoh.SampleKind.DELETE:
                 self._unbridge_token(token)
-
-        return token
 
     def _bridge_token(
         self,

@@ -43,3 +43,11 @@ class BridgeConfig:
         valid_keys = {field.name for field in fields(cls) if field.init}
         kwargs = {key: value for key, value in yaml_dict.items() if key in valid_keys}
         return cls(**kwargs)
+
+    def get_counterpart_domain_id(self, domain_id: int) -> int:
+        assert domain_id == self.local_domain_id or domain_id == self.global_domain_id
+
+        if domain_id == self.local_domain_id:
+            return self.global_domain_id
+
+        return self.local_domain_id

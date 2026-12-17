@@ -80,7 +80,10 @@ class ZenohDataBridge:
             logger.error(error)
             return
 
-        counterpart_channel = self._get_counterpart_channel(channel)
+        counterpart_channel = replace(
+            channel,
+            domain_id=self._config.get_counterpart_domain_id(channel.domain_id),
+        )
 
         is_publisher = token.kind in (
             LivelinessToken.EntityKind.MessagePublisher,
@@ -149,7 +152,7 @@ class ZenohDataBridge:
                     return
 
                 logger.debug(
-                    f"Rebuilding bridge for {supplied} due to QoS change: {existing_qos.reliability} -> {merged_qos.reliability}"
+                    f"Rebuilding bridge for {supplied} due to QoS change: {existing_qos} -> {merged_qos}"
                 )
                 self._unbridge(demanded, supplied, is_service)
 
@@ -176,11 +179,11 @@ class ZenohDataBridge:
             zenoh.ext.declare_advanced_publisher(
                 self._session,
                 demanded.key_expr,
-                congestion_control=publisher_options[0],
-                reliability=publisher_options[1],
-                cache=publisher_options[2],
-                sample_miss_detection=publisher_options[3],
-                publisher_detection=publisher_options[4],
+                congestion_control=publisher_options.congestion_control,
+                reliability=publisher_options.reliability,
+                cache=publisher_options.cache,
+                sample_miss_detection=publisher_options.sample_miss_detection,
+                publisher_detection=publisher_options.detection,
             )
         )
 
@@ -198,10 +201,10 @@ class ZenohDataBridge:
                 self._session,
                 key_expr,
                 bridge,
-                allowed_origin=subscriber_options[0],
-                history=subscriber_options[1],
-                recovery=subscriber_options[2],
-                subscriber_detection=subscriber_options[3],
+                allowed_origin=subscriber_options.allowed_origin,
+                history=subscriber_options.history,
+                recovery=subscriber_options.recovery,
+                subscriber_detection=subscriber_options.detection,
             )
             for key_expr in (supplied.key_expr, f"{supplied.key_expr}/_buf_cpu")
         ]
@@ -274,14 +277,6 @@ class ZenohDataBridge:
             publisher.undeclare()
 
         logger.debug(f"Unbridged data channel: {supplied} -> {demanded}")
-
-    def _get_counterpart_channel(self, channel: DataChannel) -> DataChannel:
-        return replace(
-            channel,
-            domain_id=self._config.local_domain_id
-            if channel.domain_id == self._config.global_domain_id
-            else self._config.global_domain_id,
-        )
 
     def _update_channels(
         self,

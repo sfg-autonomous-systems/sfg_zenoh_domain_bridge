@@ -5,6 +5,9 @@ from typing import ClassVar
 
 import zenoh.ext
 
+from .publisher_options import PublisherOptions
+from .subscriber_options import SubscriberOptions
+
 
 @dataclass(frozen=True)
 class QoSProfile:
@@ -84,13 +87,7 @@ class QoSProfile:
     # Based on https://github.com/ros2/rmw_zenoh/blob/f12ad404046913aa28462a3b7688441257854332/rmw_zenoh_cpp/src/detail/rmw_publisher_data.cpp#L909-L943.
     def to_publisher_options(
         self,
-    ) -> tuple[
-        zenoh.CongestionControl,
-        zenoh.Reliability,
-        zenoh.ext.CacheConfig | None,
-        zenoh.ext.MissDetectionConfig | None,
-        bool,
-    ]:
+    ) -> PublisherOptions:
         congestion_control = zenoh.CongestionControl.DROP
         reliability = zenoh.Reliability.BEST_EFFORT
         cache = None
@@ -113,7 +110,7 @@ class QoSProfile:
                     sporadic_heartbeat=0.5,
                 )
 
-        return (
+        return PublisherOptions(
             congestion_control,
             reliability,
             cache,
@@ -124,12 +121,7 @@ class QoSProfile:
     # Based on https://github.com/ros2/rmw_zenoh/blob/f12ad404046913aa28462a3b7688441257854332/rmw_zenoh_cpp/src/detail/rmw_subscription_data.cpp#L359-L389.
     def to_subscriber_options(
         self,
-    ) -> tuple[
-        zenoh.Locality | None,
-        zenoh.ext.HistoryConfig | None,
-        zenoh.ext.RecoveryConfig | None,
-        bool,
-    ]:
+    ) -> SubscriberOptions:
         # Prevents loops.
         allowed_origin = zenoh.Locality.REMOTE
         history = None
@@ -149,7 +141,7 @@ class QoSProfile:
                     heartbeat=True,
                 )
 
-        return (
+        return SubscriberOptions(
             allowed_origin,
             history,
             recovery,
